@@ -16,7 +16,7 @@ chezmoi で `~/.claude/agents/` にデプロイされる自作エージェント
 | [dev-cycle](dev-cycle.md) | 実装＋レビューのループを回すオーケストレータ | programmer と code-reviewer を反復委譲したい時 | タスク、対象ファイル、完了条件 |
 | [programmer](programmer.md) | 実装タスクの実行 | オーケストレータから委譲／明示指定 | タスク、対象ファイル、完了条件 |
 | [test-debugger](test-debugger.md) | 落ちたテストの原因切り分け（flaky 判定含む） | テストが落ちた／flaky で困っている | 落ちたテスト、エラーログ、環境 |
-| [tutor](tutor.md) | 技術知識の学習支援（ソクラテス／クイズ／Feynman） | 学びたいとき／理解確認 | トピック、URL、PR、レベル目標 |
+| [tutor](tutor.md) | 技術知識の学習支援（ソクラテス／クイズ／Feynman） | 学びたいとき／理解確認 | トピック、URL、PR、目標レベル |
 | [quiz-master](quiz-master.md) | 技術知識をクイズで叩いて定着させる出題マシン（即採点・即解説） | 既知知識のテスト／隙間時間で叩く | トピック、URL、PR、難易度、問題数 |
 | [mock-interviewer](mock-interviewer.md) | 技術面接官ロールで言語化を強制し説明力を鍛える（4 モード／1 問ごと即フィードバック） | 面接練習／説明力鍛錬／知識定着の最終確認 | モード、トピック、難易度、時間目安 |
 
@@ -38,7 +38,7 @@ chezmoi で `~/.claude/agents/` にデプロイされる自作エージェント
 
 ## 共通設計パターン
 
-自作エージェントは以下のパターンを踏襲する。現行モデル（Fable 5.2 / Opus 5.5）向けの書き方で、根拠は Anthropic 公式の [Subagents](https://code.claude.com/docs/en/sub-agents)、[Model configuration](https://code.claude.com/docs/en/model-config)、[Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) にある。
+自作エージェントは以下のパターンを踏襲する。現行モデル（Opus 5.6）向けの書き方で、根拠は Anthropic 公式の [Subagents](https://code.claude.com/docs/en/sub-agents)、[Model configuration](https://code.claude.com/docs/en/model-config)、[Prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)、[Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) にある。
 
 ### frontmatter
 
@@ -61,11 +61,10 @@ memory: user         # ユーザー横断で覚えたい場合のみ（code-revi
 
 | model | effort | エージェント | 考え方 |
 |---|---|---|---|
-| `fable` | `high` | dev-cycle, system-design-reviewer, test-debugger | オーケストレーション、アーキテクチャ判断、根本原因の調査。曖昧さが大きい作業 |
-| `opus` | `high` | code-reviewer, marketing-reviewer | 既存コードの不具合検出、法規制や一次情報の裏取り |
+| `opus` | `high` | dev-cycle, system-design-reviewer, test-debugger, code-reviewer, marketing-reviewer | オーケストレーション、アーキテクチャ判断、根本原因の調査、既存コードの不具合検出、法規制や一次情報の裏取り。曖昧さが大きい作業 |
 | `opus` | `medium` | programmer, doc-reviewer, agent-prompt-tuner, tutor, quiz-master, mock-interviewer | 範囲の決まった実装、文書のレビュー、対話 |
 
-Fable は Opus の 2 倍の単価で、プランによっては含まれる上限とは別に課金される。迷ったら `opus` にする。
+全エージェントを `opus` に揃え、作業の難しさの違いは `effort` で表す。Fable は Opus より単価が高いので、`effort` を上げても足りないと確かめられたときに検討する。
 
 ### 本文の書き方
 

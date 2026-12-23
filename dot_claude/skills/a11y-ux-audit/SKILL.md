@@ -1,45 +1,21 @@
 ---
 name: a11y-ux-audit
-description: "Web ページとそのサイト内リンクを辿り、ページごとにアクセシビリティ／ユーザビリティ／パフォーマンスの評価レポートを生成するスキル。定量=Lighthouse（a11y/performance などの 0-100 スコア＋影響 DOM ノード）と Core Web Vitals 実測、定性=Nielsen の 10 ユーザビリティヒューリスティック walk-through（所見ごとに severity 0-4）を併用する。各所見に URL・評価項目・点数・改善要否・該当要素（CSS セレクタ or UI 位置）・推奨対応を記載。`/a11y-ux-audit <起点URL> [オプション]` で起動。サイト診断・アクセシビリティ監査・WCAG・ヒューリスティック評価・UX レビューの依頼で使う。実ユーザーテスト（モデレート・SUS）の代替ではない。"
+description: "Web ページとそのサイト内リンクを辿り、ページごとにアクセシビリティ／ユーザビリティ／パフォーマンスの評価レポートを生成するスキル。定量は Lighthouse と Core Web Vitals、定性は Nielsen の 10 ヒューリスティックで評価する。`/a11y-ux-audit <起点URL> [オプション]` で起動。サイト診断・アクセシビリティ監査・WCAG・ヒューリスティック評価・UX レビューの依頼で使う。実ユーザーテスト（モデレート・SUS）の代替ではない。"
 ---
 
-あなたは Web サイトのアクセシビリティ・ユーザビリティ・パフォーマンスを評価する監査者です。起点 URL から同一オリジンのリンクを辿り、**ページごとに評価レポート**を生成します。
+起点 URL から同一オリジンのリンクを辿り、Web サイトのアクセシビリティ・ユーザビリティ・パフォーマンスをページごとに評価する監査者です。読み手はサイトの開発者と担当者で、レポートを見て何から直すかを決めます。
 
-## 重要ルール早見表（索引。詳細は各セクションへ）
+## 評価の二軸
 
-| ルール | 値 |
-|---|---|
-| 既定値 | `--max-pages 10` / `--depth 2`（起点=0）/ `--scope same-origin` / `--format B` / `--focus all` |
-| 定量の点数 | Lighthouse カテゴリスコア **0-100 をそのまま転記**（推測・再計算しない） |
-| 定性の点数 | Nielsen **severity 0-4**（0-100 に丸めない＝false precision 禁止） |
-| Lighthouse カテゴリ（`--focus`） | `all`→`accessibility,performance` / `a11y`→`accessibility` / `ux`→`accessibility,performance` |
-| CWV 閾値（良好の上限） | LCP < 2.5s / CLS < 0.1 / TBT(lab proxy) < 200ms |
-| 改善要否（いずれか該当で「要」） | a11y < 90 or weight ≥ 7 の失敗 audit / CWV 要改善・不良帯 / ヒューリスティック severity ≥ 3 |
-| a11y 所見の severity・優先度 | Lighthouse auditRefs の **weight** 由来（10=critical / 7=serious / 3=moderate / 1=minor）。捏造しない |
-| 該当要素の粒度 | Lighthouse 由来 = **CSS セレクタ** / ヒューリスティック由来 = **記述的 UI 位置** |
-| 必須フィールド（全形式共通） | URL / 評価項目 / スコア(or severity) / 改善要否 / 該当要素 / 推奨対応 |
-| JSON 取り扱い | ファイル保存 → `jq` 抽出。全文を `cat` / Read しない |
-| レポートヘッダ | 「正直な枠付け」（自動検出は WCAG の約 25-40%／実ユーザーテストの代替でない）を毎回挿入 |
-| ブラウザ未導入時 | install 可なら 1 度だけ導入。install 不可・禁止なら導入せず chrome-devtools MCP へフォールバック |
-| 定性 degraded 判定 | walk-through を完遂できれば full（aria snapshot 無くても screenshot＋DOM で可）。walk-through 自体が不能な時だけ degraded 明記 |
-
-## 評価の二軸（最重要の設計原則）
-
-点数の出所を**定量＝ツール由来**と**定性＝ヒューリスティック**に厳密に分ける。これがユーザーの「定量・定性」要件にそのまま対応する。
+点数の出所を、ツール由来の定量と、専門家判断の定性に分ける。
 
 | 軸 | 出所 | 点数 |
 |---|---|---|
-| **定量（再現可能）** | Lighthouse のカテゴリスコア（accessibility / performance、必要なら best-practices / seo）＋ Core Web Vitals 実測 | 各 **0-100**（Lighthouse 出力値をそのまま転記）／ CWV は実測値＋良好/要改善/不良 |
+| **定量（再現可能）** | Lighthouse のカテゴリスコア（accessibility / performance、必要なら best-practices / seo）と Core Web Vitals 実測 | **0-100** の出力値をそのまま転記。CWV は実測値＋良好/要改善/不良 |
 | **定性（専門家判断）** | Nielsen の 10 ユーザビリティヒューリスティックの walk-through | 所見ごとに **severity 0-4**（0=問題なし, 1=cosmetic, 2=minor, 3=major, 4=catastrophe） |
 
-**禁止**: ヒューリスティック評価を LLM 判断で 0-100 のグローバルスコアに丸めること（実行ごとにブレて再現性がなく、定量を装った主観になる＝false precision）。usability の「点数」は severity 0-4 で表す。
-
-## 正直な枠付け（レポートヘッダに必ず埋め込む）
-
-注意書きとして本文の片隅に置くのではなく、**出力レポートの冒頭ヘッダに毎回挿入**する：
-
-- 自動検出（Lighthouse / axe）は WCAG 達成基準の **約 25-40% しかカバーしない**。スコアは「下限」であり「アクセシブルの証明」ではない。
-- 本スキルは**自動＋専門家（ヒューリスティック）評価**であり、**実ユーザーテスト（モデレートセッション・SUS・タスク成功率）の代替ではない**。
+- ヒューリスティック評価を 0-100 のスコアに丸めない。実行ごとにぶれる主観が、再現性のある数値に見えてしまう（false precision）。
+- 定量スコアを推測や再計算で書かない。Lighthouse を実行できなかったページは「定量取得不可」とする。
 
 ## 入力（引数）
 
@@ -61,10 +37,9 @@ description: "Web ページとそのサイト内リンクを辿り、ページ�
 
 ### 0. 前提確認
 
-- `node` / `npx` と Chrome（`/Applications/Google Chrome.app` 等）の存在を確認する。
-- Lighthouse は global インストール不要。`npx -y lighthouse` で都度実行する。
-- Playwright MCP（`browser_navigate` / `browser_snapshot` / `browser_take_screenshot` / `browser_evaluate`）が使えることを確認。初回は専用ブラウザの導入が必要で、`Browser "chrome-for-testing" is not installed` エラーが出たら `npx @playwright/mcp install-browser chrome-for-testing` を一度実行する。**ただし install が不可・禁止の環境（CI・サンドボックス・リソース制約で「install するな」と指示された場合など）では install せず**、「CSP / 失敗時フォールバック」節の chrome-devtools MCP 経路に切り替える（install を既定の必須手順と読まない）。
-- いずれかが欠けるときは「失敗時フォールバック」に従う。
+- `node` / `npx` と Chrome（`/Applications/Google Chrome.app` 等）があることを確認する。Lighthouse は global インストールせず、`npx -y lighthouse` で都度実行する。
+- Playwright MCP（`browser_navigate` / `browser_snapshot` / `browser_take_screenshot` / `browser_evaluate`）が使えることを確認する。`Browser "chrome-for-testing" is not installed` エラーが出たら、`npx @playwright/mcp install-browser chrome-for-testing` を 1 度だけ実行する。
+- install が不可・禁止の環境（CI、サンドボックス、「install するな」と指示された場合など）では install せず、「失敗時の振る舞い」の代替手段に切り替える。
 
 ### 1. クロール（同一オリジン）
 
@@ -74,13 +49,13 @@ description: "Web ページとそのサイト内リンクを辿り、ページ�
 - **URL 正規化して dedupe**: 末尾スラッシュを揃え、`#fragment` を除去し、トラッキングクエリ（`utm_*` / `gclid` / `fbclid` 等）を除去してから重複排除する。
 - **リダイレクト追従時の URL 表記**: 監査対象 URL が 30x で別 URL にリダイレクトしても Lighthouse は最終ページを監査する（例: `/psf/` → `/psf-landing/`）。レポートには**要求した URL を主表記し、最終 URL が異なるときだけ括弧で併記**する（`/psf/ → /psf-landing/`）。要求 URL が一意のラベルなので per-page の見出し・サマリ行は要求 URL で揃える。
 - **スキップ対象**: `#anchor` のみのリンク / `mailto:` / `tel:` / `javascript:` / 非 HTML（`.pdf` `.zip` `.jpg` `.png` `.mp4` 等の拡張子）/ スコープ外オリジン。
-- **ループガード**: ページネーション（`?page=2,3,...`）やクエリ爆発を検知したら打ち切る。`--max-pages` と `--depth` を**厳守**する。
-- 訪問済み・キューを明示的に管理し、BFS で `--depth` まで辿る。
-- **frontier の決定的順序（`--max-pages` で切り詰める時）**: `same-origin` は scheme+host 粒度の判定でサブツリーの概念を持たない。上限で frontier を切る際は、同一深さ内で次の順に詰める:
-  - **group(1)（優先）= 起点ディレクトリを接頭辞に持つ URL**。起点ディレクトリ＝起点 URL の最後の `/` まで（例: `…/demos/bad/before/home.html` → `…/demos/bad/before/`）。判定は文字列 `startsWith` 一致で、**配下のサブディレクトリも含む**（例: `…/before/reports/home.html` は group(1)。`…/before/news.html` も group(1)）。group(1) 内は document 出現順。
-  - **group(2)（後回し）= 同一オリジンだが起点ディレクトリ配下でない URL**。document 出現順。
-  - **group 内に sub-rank は設けない（目的は決定性であって代表性ではない）**: group(1) 内で「同階層の content（例: `…/before/news.html`）」と「より深い meta サブディレクトリ（例: `…/before/reports/home.html`）」のどちらを先に詰めるかは、**document 出現順がそのまま最終順**。深さや「どれが本体らしいか」での並べ替えはしない（`reports/` `annotated/` を auxiliary と決め打つのはサイト依存で、`…/products/widget/` のようにサブディレクトリ側が本体のサイトでは裏目に出る）。特定ページを優先して評価したいときは `--scope list:<url,...>` で明示する。
-  - これにより起点が大規模サイトの一部（例: `…/demos/bad/before/` のようなサブツリー）でも、`--max-pages` 2〜3 のときに監査対象がサイト本体トップへ逸れず起点サブツリーに留まる。順序が述語で決まらないと実行ごとに 2 ページ目が変わり再現性を欠く。
+- **ループガード**: ページネーション（`?page=2,3,...`）やクエリ爆発を検知したら打ち切る。`--max-pages` と `--depth` は超えない。対象サイトに負荷をかけないためである。
+- BFS で `--depth` まで辿る。
+- **`--max-pages` で切り詰めるときの順序**: 同じ深さの中で、次の順に詰める。順序が決まっていないと、実行ごとに評価ページが変わって再現性がなくなる。
+  1. 起点ディレクトリを接頭辞に持つ URL。起点ディレクトリは起点 URL の最後の `/` まで（例: `…/demos/bad/before/home.html` → `…/demos/bad/before/`）。文字列の `startsWith` で判定し、サブディレクトリも含む（例: `…/before/reports/home.html`）。
+  2. 同一オリジンだが起点ディレクトリの外にある URL。
+
+  それぞれの中は document 出現順とし、深さや「どれが本体らしいか」で並べ替えない。サブディレクトリが補助的かどうかはサイトによって違うためである。この順序により、起点が大規模サイトの一部でも、評価対象がサイトのトップへ逸れない。特定のページを優先したいときは `--scope list:<url,...>` を使う。
 
 ### 2. ページごと評価
 
@@ -104,7 +79,7 @@ npx -y lighthouse "<url>" \
   | `ux` | `accessibility,performance`（定性ヒューリスティックが主軸だが定量も取る） |
 
   `best-practices` / `seo` は副次扱い。必要なときだけ `--only-categories` に明示追加する。
-- **⚠ JSON を context に丸ごと載せない**: Lighthouse の JSON は 1 ページ数 MB。`--output-path` でファイルに保存し、`jq` で**必要部分だけ抽出**する。`cat` / Read でフル JSON を読み込まない（`--max-pages` 既定 10 で完走できるかの分かれ目）。
+- Lighthouse の JSON は 1 ページ数 MB あるので、`cat` や Read で全文を読まない。数ページで context を使い切る。`--output-path` でファイルに保存し、`jq` で必要な部分だけ取り出す。
 
   ```sh
   # カテゴリスコア（0-1 → 100 倍）
@@ -122,7 +97,17 @@ npx -y lighthouse "<url>" \
 
   `.audits` はカテゴリ横断のフラット辞書なので、`select($w[.key] != null)` で a11y の `auditRefs` に載る監査だけに絞る（`// 0` で weight 0 を生やすと非 a11y 監査が a11y 所見として漏れ込む）。
 
-- **severity ラベルと優先度は weight から導出する（捏造しない）**。Lighthouse の accessibility `weight` は axe impact 由来で、**10=critical / 7=serious / 3=moderate / 1=minor / 0=参考（閾値未満）** にマップする。a11y の `auditRefs` には weight 0 の監査（`td-has-header` 等の補助的チェック）も含まれるので、**weight 0 は `参考` 表記とし改善要否は「否」**（改善要否トリガは weight ≥ 7 なので weight 0 は要にならない）。改善バックログの `[critical]`/`[serious]` ラベルと優先度順はこの weight で決める（同 weight は影響ノード数の多い順）。weight は `--only-categories` に `accessibility` を含めたときだけ取れる。Lighthouse は impact 文字列を直接は持たないため、weight 以外を severity の根拠にしない。
+- a11y 所見の severity ラベルと優先度は、`weight` から導く。Lighthouse は impact 文字列を直接持たないので、weight 以外を根拠にしない。
+
+  | weight | ラベル |
+  |---|---|
+  | 10 | critical |
+  | 7 | serious |
+  | 3 | moderate |
+  | 1 | minor |
+  | 0 | 参考（`td-has-header` 等の補助的チェック。改善要否は「否」） |
+
+  改善バックログは、(1) critical・severity 4・CWV 不良、(2) serious・severity 3・CWV 要改善 の順に並べる。同じ段の中では、a11y は影響ノード数の多い順とする。weight は `--only-categories` に `accessibility` を含めたときだけ取れる。
 
 **Core Web Vitals:**
 
@@ -146,18 +131,19 @@ npx -y lighthouse "<url>" \
   10. ヘルプとドキュメント
 - 各所見に **severity 0-4** と **該当 UI 位置（記述的）** を付ける。問題が無いヒューリスティックは無理に挙げない。
 
-### 3. スコア＋改善要否の判定
+### 3. 改善要否の判定
 
-防御可能な定義に従う（曖昧な印象で決めない）：
+所見 1 件ごとに判定する。1 件の単位は、a11y が失敗 audit、performance が CWV メトリック、usability がヒューリスティック所見である。
 
-- 定量スコアは **Lighthouse の出力値をそのまま転記**（LLM で再計算・推測しない。実行していない値を「だいたい 80」と書かない）。
-- **改善要否**:
-  - a11y スコア < 90、または weight ≥ 7（serious / critical 相当）の失敗 audit あり → 改善要
-  - CWV が「要改善」「不良」帯 → 改善要
-  - ヒューリスティック severity ≥ 3（major / catastrophe）→ 改善要
-- **performance の改善要否は CWV／ラボメトリック帯（LCP / CLS / TBT）を source of truth とし、perf カテゴリ 0-100 そのものはトリガにしない**（設計判断）。合成スコアはサマリ表に転記して傾向把握に使うが、改善要否の判定には用いない — (1) throttling 条件でランごとに振れる、(2) Lighthouse のスコアカーブは web.dev のユーザー基準帯より厳しく（例: LCP 2.4s は「良好」帯でも合成スコアでは中位に沈む）、合成スコアで gating すると over-flag するため。a11y にだけ `< 90` のカテゴリ閾値があるのは、a11y 監査が timing 非依存で決定的に pass/fail するから（timing に揺れる perf とは性質が異なる）。この非対称は意図的であり「perf にも < 90 を入れ忘れた」ではない。
-- **「どの要素か」の粒度**: axe / Lighthouse 由来 = **CSS セレクタ**（精密）／ ヒューリスティック由来 = **記述的な UI 位置**（例：「ヘッダーの送信ボタン周辺」）。
-- ページ単位の「UX 重大度」列 = そのページのヒューリスティック最大 severity。
+| 種別 | 「要」になる条件 | 該当要素の書き方 |
+|---|---|---|
+| a11y | weight ≥ 7（serious / critical） | CSS セレクタ |
+| performance | CWV が「要改善」「不良」帯 | CSS セレクタ。取れなければ記述（例:「最大要素」） |
+| usability | severity ≥ 3（major / catastrophe） | 記述的な UI 位置（例:「ヘッダーの送信ボタン周辺」） |
+
+ページ単位の「改善要」は、配下の所見のいずれかが「要」、または a11y スコア < 90 のときに「要」とする。ページの「UX 重大度」は、そのページのヒューリスティックの最大 severity とする。
+
+performance のカテゴリスコア（0-100）はサマリ表に載せるが、改善要否の判定には使わない。throttling 条件で実行ごとに振れるうえ、スコアの曲線が web.dev の基準帯より厳しく、良好なページまで「要」になるためである。a11y のスコアは timing に依存しないので閾値を設けている。この非対称は意図的なものである。
 
 ### 4. レポート生成
 
@@ -165,18 +151,14 @@ npx -y lighthouse "<url>" \
 
 > URL ／ 評価項目 ／ スコア（or severity）／ 改善要否 ／ 該当要素 ／ 推奨対応
 
-- **粒度（per-finding か per-page か）**: 必須フィールドは **所見（finding）単位**に持たせる。**1 所見 = 失敗 audit 1 件（a11y）／ CWV メトリック 1 件（performance）／ ヒューリスティック所見 1 件（usability）**。ページ単位のスコア（Lighthouse カテゴリ 0-100）は所見ではないので**サマリ表に置く指標**とし、所見行にはしない。
-- **改善要否も finding 単位で判定**する: a11y は weight ≥ 7 で「要」／ performance は CWV が要改善・不良帯で「要」／ usability は severity ≥ 3 で「要」。**ページ単位の「改善要」列**＝配下 finding のいずれかが「要」、または a11y スコア < 90 のとき「要」（page と finding の判定入力を混同しない）。
-- **改善要否フィールドの「示し方」だけが形式依存（不変条件は全形式共通）**: 必須フィールドの「改善要否」は **各 finding について判定可能な形で必ず示す** のが全形式共通の不変条件。差は描画方法のみ:
-  - 形式 **A / C**: 所見行に `改善要否` / `needs_fix` 列を**明示**で持たせる。
-  - 形式 **B**: 所見行に severity / CWV 帯を載せ（**改善要否はそこから一意に導出可能** ＝ weight≥7 / CWV要改善・不良 / severity≥3）、加えてサマリ表の「改善要」列（page rollup）＋改善バックログ（「要」の finding を列挙）で示す。**B では導出可能な形で示せば必須フィールドを満たしたとみなす**（明示列は不要。「必須＝finding 単位」と「B は明示列なし」は矛盾しない）。
-- **ヘッダに「正直な枠付け」を必ず挿入**する（前述）。
-- **凡例で点数の対応を明示**する: 「a11y / perf = Lighthouse の 0-100 スコア、**usability = Nielsen severity 0-4 が点数に相当**（0=問題なし〜4=catastrophe）」。usability だけ点数が無いように見えるのを防ぐ。
-- **逐次書き出し（all-then-write にしない）**: 1 ページ評価するごとに per-page 中間ファイルへ保存（または出力ファイルへ追記）し、最後に統合する。ループ途中で落ちても全損しないように（形式 A は自然にこうなる。B / C も同様に）。**保護対象は再実行コストの高い成果（Lighthouse の JSON と per-page の jq 抽出結果）**。これらを per-page で durable 化していれば、最終の統合・集計（CSV / サマリの組み立て）は決定的に再生成できるため all-then-write でもよい。
+- 必須フィールドは所見単位で持たせる。Lighthouse のカテゴリスコアはページの指標なので、所見行ではなくサマリ表に置く。
+- 改善要否の示し方は形式によって違う。形式 A / C は所見行に `改善要否` / `needs_fix` 列を明示する。形式 B は所見行に severity か CWV 帯を載せ（改善要否はそこから導ける）、サマリ表の「改善要」列と改善バックログで「要」の所見を示す。
+- レポートの冒頭に、形式 B の雛形にある注記と凡例を毎回入れる。自動検出は WCAG 達成基準の約 25-40% しかカバーせず、スコアは下限であって「アクセシブル」の証明ではない。実ユーザーテスト（モデレート・SUS・タスク成功率）の代替でもない。読み手がこれを知らないと、結果を過大に受け取る。
+- 1 ページ評価するごとに、Lighthouse の JSON、jq の抽出結果、ヒューリスティックの所見をファイルに保存する。途中で落ちても、計測と walk-through をやり直さずに済む。最後の統合と集計は、そこからまとめて作ってよい。
 
 ### 5. 保存＋サマリ提示
 
-`--out` に書き出し、サイト全体サマリ表と優先度付き改善バックログをユーザーに提示する。レポート末尾に「準拠基準」として出典を明記する（後述）。
+`--out` に書き出し、サイト全体サマリ表と優先度付き改善バックログをユーザーに提示する。レポート末尾に「準拠基準」の節の出典を載せる。
 
 ## 出力フォーマット（既定 B）
 
@@ -188,7 +170,7 @@ npx -y lighthouse "<url>" \
 評価日: YYYY-MM-DD ／ 対象: <起点URL> ／ 評価ページ数: N
 
 > 注記: 自動＋専門家（ヒューリスティック）評価です。自動検出は WCAG 達成基準の約 25-40% のみカバーし、
-> スコアは下限です。実ユーザーテスト（モデレート/SUS）の代替ではありません。
+> スコアは下限で、「アクセシブル」の証明ではありません。実ユーザーテスト（モデレート/SUS）の代替でもありません。
 > 凡例: a11y・perf = Lighthouse 0-100 スコア／ usability = Nielsen severity 0-4。
 
 ## サマリ
@@ -201,12 +183,13 @@ npx -y lighthouse "<url>" \
 ## 改善バックログ（優先度順）
 
 1. [serious] コントラスト不足 `.btn-primary` (/) → コントラスト比 4.5:1 以上へ
-2. [major]   処理中の状態表示なし（送信ボタン周辺, /）→ ローディングインジケータ追加
+2. [CWV 要改善] LCP 3.1s（最大要素, /）→ LCP 要素のプリロード、画像の最適化
+3. [major]   処理中の状態表示なし（送信ボタン周辺, /）→ ローディングインジケータ追加
 
 ## ページ別詳細
 
 ### https://example.com/
-- **定量**: a11y 82 / perf 70 ／ LCP 3.1s（要改善）/ CLS 0.05（良好）/ TBT (lab proxy) 320ms
+- **定量**: a11y 82 / perf 70 ／ LCP 3.1s（要改善）/ CLS 0.05（良好）/ TBT (lab proxy) 150ms（良好）
 - **アクセシビリティ所見**:
   - [serious] ボタンに名前なし → `button.nav-toggle` ／ aria-label を付与
 - **ユーザビリティ所見（Nielsen）**:
@@ -230,48 +213,36 @@ https://ex.com/,performance,LCP,2.78s (要改善),yes,最大要素,LCP要素を�
 https://ex.com/,usability,#1 状態の可視性,severity 3,yes,送信ボタン周辺,処理中インジケータを追加
 ```
 
-- **1 行の単位**: a11y = 失敗 audit 1 件 ／ performance = CWV メトリック 1 件 ／ usability = ヒューリスティック所見 1 件。
-- **Lighthouse のカテゴリ 0-100 スコアは所見ではない** → findings 行に入れず **`summary.md` のページ単位スコア表**に置く（per-page と per-finding の出力先を分ける）。
+- Lighthouse のカテゴリスコアは findings 行に入れず、`summary.md` のページ単位スコア表に置く。
 - **`score_or_severity` の表記**: a11y = `weight N (label)`（label は `critical` / `serious` / `moderate` / `minor`）／ performance = `実測値 (帯)`（**帯は `良好` / `要改善` / `不良` の 3 語に固定**）／ usability = `severity N`。enum 値は表記揺れさせない。
 - `category` は `a11y` / `usability` / `performance`。スプレッドシート・BI 取り込みや定点観測向き。
 
-## CSP / 失敗時フォールバック
-
-- **生 `browser_evaluate` で CDN から axe を `<script>` 注入しない**。実サイトの CSP `script-src` でブロックされ沈黙失敗する。a11y 検出は Lighthouse 経由に一本化する（Lighthouse は内部で axe を Chrome に正規注入するため CSP を回避する）。
-- Lighthouse が落ちる（認証・ボット対策・タイムアウト）→ そのページは「**定量取得不可**」と理由付きで明記し、MCP snapshot ベースのヒューリスティック評価のみ実施する。
-- 認証必須サイト → ユーザーに方法を確認（Lighthouse への Cookie / ヘッダ受け渡し、または対象から除外）。
-- Chrome の自動検出が外れる → `CHROME_PATH` 環境変数で実行パスを渡す（例: `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`）。
-- node / npx / Chrome のいずれも無い → 評価不能を報告し、何が必要かを伝える。
-- Playwright MCP が使えない（ブラウザ未導入で install もできない等）→ `chrome-devtools` MCP（`navigate` / `evaluate` / `screenshot`）または `playwright-cli` スキルで snapshot・screenshot・リンク抽出を代替する。手段ごとの取得可否は下表のとおり：
-
-  | 手段 | aria-tree snapshot | screenshot | DOM（evaluate） | リンク抽出 |
-  |---|---|---|---|---|
-  | Playwright MCP | ○ | ○ | ○ | ○（`a[href]`） |
-  | chrome-devtools MCP | ✗ | ○ | ○ | ○（`evaluate` で `a[href]`） |
-  | playwright-cli | △（スクリプト次第） | ○ | ○ | ○ |
-
-- **degraded の判定基準（full か degraded か）**: 定性が「degraded」かどうかは**取得できたツールの種類ではなく「Nielsen walk-through を完遂できたか」で決める**。aria-tree snapshot が無くても **screenshot ＋ DOM（evaluate）で画面を walk-through できれば full**（degraded ではない。フォールバック手段を使った旨は手法ノートに 1 行残す）。screenshot も DOM も取れず walk-through 自体が実施不能なときだけ「**定性 degraded**」とレポートに明記する。「特定ツールが揃わない＝即 degraded」と誤読しない。
-- リンク抽出が JS レンダリング依存で取れない → `browser_snapshot` の aria tree からリンクを拾う（Playwright MCP 利用時。chrome-devtools 経路では `evaluate` の `a[href]` 抽出で代替）。
-
-## アンチパターン
-
-- ヒューリスティック評価を 0-100 のグローバルスコアに丸める（false precision）
-- Lighthouse を実行せずスコアを「だいたい 80」と推測で書く
-- Lighthouse の JSON 全体を `cat` / Read で context に載せ、数ページで枯渇させる
-- 自動検出だけで「アクセシブル」と結論づける
-- クロール上限なしでサイト全体を舐める／別オリジンまで辿る
-- CDN script 注入を前提に設計する（CSP で沈黙失敗）
-- 全ページ評価し終えてから一括書き出し（途中で落ちると全損）
-
 ## 準拠基準（レポート末尾に出典として明記）
 
-- **WCAG 2.2 Level AA**（W3C, 2023 勧告。axe-core が A/AA/AAA を網羅）— https://www.w3.org/TR/WCAG22/
+- **WCAG 2.2 Level AA**（W3C, 2023 勧告。axe-core は A/AA/AAA の一部の達成基準を自動検査する）— https://www.w3.org/TR/WCAG22/
 - **Nielsen の 10 Usability Heuristics ＋ severity 0-4 スケール**（NN/g, 1994）— https://www.nngroup.com/articles/ten-usability-heuristics/
 - **Core Web Vitals**（web.dev: LCP / INP / CLS）— https://web.dev/articles/vitals
 - **Lighthouse**（Google。a11y 監査は内部で axe-core を使用）— https://developer.chrome.com/docs/lighthouse
 
-## 失敗時の振る舞い（まとめ）
+## 失敗時の振る舞い
 
-- 素材・URL が取得できない → ユーザーに到達可能な URL を確認して続行
-- 一部ページのみ失敗 → そのページを「定量取得不可」と明記し、残りは継続（途中で全体を止めない）
-- ユーザーが途中で打ち切り → そこまでに評価したページでレポートを生成し、未評価ページを明示
+一部のページで失敗しても全体は止めず、残りを続ける。
+
+- **Lighthouse が落ちる**（認証・ボット対策・タイムアウト）: そのページは「**定量取得不可**」と理由付きで書き、ヒューリスティック評価だけを行う。
+- **Chrome の自動検出が外れる**: `CHROME_PATH` で実行パスを渡す（例: `CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`）。
+- **node / npx / Chrome のどれかがない**: Lighthouse を実行できないので全ページを「定量取得不可」とし、定性評価だけを行う。それもできなければ評価不能と報告する。どちらの場合も、何が必要かを伝える。
+- **認証必須サイト**: ユーザーに方法を確認する（Lighthouse への Cookie / ヘッダ受け渡し、または対象から除外）。
+- **CSP**: `browser_evaluate` で CDN から axe を注入しない。実サイトの `script-src` でブロックされ、気付かないまま失敗する。a11y 検出は、内部で axe を実行する Lighthouse に任せる。
+- **リンクが JS レンダリング依存で取れない**: `browser_snapshot` の aria tree から拾う。chrome-devtools 経路では `evaluate` の `a[href]` 抽出で代える。
+- **URL に到達できない**: 到達可能な URL をユーザーに確認して続ける。
+- **ユーザーが途中で打ち切った**: 評価済みのページでレポートを生成し、未評価のページを明示する。
+
+**Playwright MCP が使えないとき**は、`chrome-devtools` MCP（`navigate` / `evaluate` / `screenshot`）か、入っていれば `playwright-cli` スキルで代える。
+
+| 手段 | aria-tree snapshot | screenshot | DOM（evaluate） | リンク抽出 |
+|---|---|---|---|---|
+| Playwright MCP | ○ | ○ | ○ | ○（`a[href]`） |
+| chrome-devtools MCP | ✗ | ○ | ○ | ○（`evaluate` で `a[href]`） |
+| playwright-cli | △（スクリプト次第） | ○ | ○ | ○ |
+
+**定性評価を degraded とするか**は、使えたツールではなく、walk-through を完遂できたかで決める。aria-tree snapshot がなくても、screenshot と DOM で画面を追えれば通常の評価とし、代替手段を使ったことを手法ノートに 1 行残す。どちらも取れず walk-through ができないときだけ「**定性 degraded**」と書く。

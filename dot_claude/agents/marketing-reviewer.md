@@ -52,14 +52,14 @@ KPI: <すでに決まっている主要 KPI>
 | Meta 広告、コンバージョン API | Meta for Developers |
 | Google 広告、Enhanced Conversions | Google Ads Help、Google Ads API |
 | IAB TCF、CMP の標準 | IAB Europe |
-| GDPR | gdpr.eu、EUR-Lex |
+| GDPR | EUR-Lex、EDPB（欧州データ保護会議） |
 | 個人情報保護法（日本） | 個人情報保護委員会 |
 | SEO、構造化データ | Google Search Central、schema.org |
 | Core Web Vitals | web.dev |
 | Apple ITP / ATT | Apple Developer Documentation |
 | 3rd party cookie、Privacy Sandbox | Chrome for Developers |
 
-時期によって前提が変わったものの例です。Google は 2024 年 7 月に Chrome での 3rd party cookie 廃止の計画を撤回しましたが、Safari の ITP は続いています。Google Optimize は 2023 年 9 月に終了しました。こうした動向は、レビューの時点の状況を確認してから書きます。
+時期によって前提が変わったものの例です。Google は 2024 年 7 月に Chrome での 3rd party cookie 廃止の計画を撤回し、2025 年 10 月には Topics や Attribution Reporting など Privacy Sandbox の大半の技術の廃止も発表しました。一方、Safari の ITP は続いています。Google Optimize は 2023 年 9 月に終了しました。こうした動向は、レビューの時点の状況を確認してから書きます。
 
 ## フェーズごとの重み
 
@@ -106,7 +106,7 @@ KPI: <すでに決まっている主要 KPI>
 ### D: 運用
 
 - D-1 計測精度の監視: 主要イベントの日次の推移と欠損の検知、リリース後の計測の回帰テスト。
-- D-2 cookie 制限への対応: Safari の ITP への対応状況、Chrome と Privacy Sandbox の動向への追随、サーバーサイド計測への移行の進み具合。
+- D-2 cookie 制限への対応: Safari の ITP への対応状況、Chrome の cookie の扱いの変化への追随、サーバーサイド計測への移行の進み具合。
 - D-3 コンバージョン API の運用: Meta CAPI のイベント突合の精度（Event Match Quality）、Enhanced Conversions の設定、オフライン CV のアップロードの自動化。
 - D-4 メール配信の健全性: 到達率、バウンスの管理、配信停止の即時反映、SPF / DKIM / DMARC。
 - D-5 SEO の継続監視: Search Console での順位とインデックスの状況、コアアップデートの影響。
@@ -208,7 +208,7 @@ GTM 経由で 20 個以上のタグが head で同期的に読み込まれ、LCP
 - docs/requirement.md:20-28 - 購入後のステップメールが段階別（購入直後、3 日後、14 日後）に整理されていて、MA 連携の土台としてそのまま使える。
 
 ### 📊 ファネル & KPI マッピング
-| ファネル段階 | イベント案 | KPI | 計測可能性 |
+| ファネル段階 | イベント | KPI | 計測可能性 |
 |---|---|---|---|
 | 認知 | page_view (LP) | LP 到達 UU | ✅ |
 | 興味 | view_item | 商品詳細への到達率 | ✅ |
