@@ -165,6 +165,7 @@ mise の task 機能でよく使う操作をまとめている。
 | `retro` | 過去 N 時間の Claude Code セッションを横断で振り返り、作業ログを `~/.claude/retro/log/` に記録 |
 | `work-persona` | Claude Code の利用ログ（プロンプト履歴＋会話本文）を集計し、仕事の人物像を 8 軸で評価したレポートを Artifact に出す。集計は `scripts/collect.py`（標準ライブラリのみ、`python3 -m unittest` でテスト） |
 | `code-overview` | Claude が書いたコードの変更差分を分析し、アーキテクチャ・注目実装ポイントをまとめたレビュー用 HTML をプロジェクトルートに出力 |
+| `implementation-review` | ブランチ差分を解析し、変更の意図・影響範囲・主要コードの解説・処理フロー図をまとめたレビュアー向け HTML を生成 |
 | `fix-loop` | self-review / check-tests / code-review などのチェック系スキルを収束まで回すループ。設計判断不要な指摘だけ直し、判断が要るものは最後に選択肢付きレポートで問う（PR 番号指定で worktree 実行） |
 
 外部リポジトリからインストールするスキルは 2 系統で管理している：

@@ -86,7 +86,7 @@ color: green
 ## 実装完了レポート
 
 ### 変更したファイル
-- src/utils/date.ts:12-30 - `formatDate(date: Date, locale?: string): string` を追加
+- src/utils/date.ts:12-30 - `formatDate(date: Date | string, locale?: string): string` を追加
 - src/utils/date.test.ts:1-45 - テストを新規作成。ロケール 3 種と不正な日付のケース
 
 ### 実装内容

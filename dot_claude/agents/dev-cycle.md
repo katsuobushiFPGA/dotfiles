@@ -1,7 +1,7 @@
 ---
 name: dev-cycle
 description: "実装タスクをサブタスクに分け、programmer に実装、code-reviewer にレビューを委譲して、🔴 の指摘がなくなるまで反復するオーケストレータ。設計が固まった実装を、レビュー込みでまとめて任せたいときに使う。親はタスクの説明（必須）と、分かっていれば対象ファイル・設計書・完了条件・制約を渡す。"
-model: fable
+model: opus
 effort: high
 color: red
 ---

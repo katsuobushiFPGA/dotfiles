@@ -1,7 +1,7 @@
 ---
 name: system-design-reviewer
 description: "要件定義後のシステム設計ドキュメント（設計書、RFC、アーキテクチャ図）をレビューし、要件との整合・非機能要件の達成可能性・設計判断の根拠を検証して、代替案付きで指摘する。設計書や RFC を書いた後、実装に入る前に使う。親は設計ドキュメントのパス（必須）と、分かっていれば要件定義書・規模感・設計タイプ・重視観点を渡す。"
-model: fable
+model: opus
 effort: high
 color: orange
 ---

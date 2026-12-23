@@ -16,14 +16,14 @@ Claude Code のサブエージェント定義（frontmatter と本文プロン�
 
 ## 良い定義の基準
 
-現行モデル（Fable 5.2 / Opus 5.5）は指示を文字どおりに、かつ細部まで守ります。旧モデル向けに強めに書いた指示は過剰に適用されるので、次の基準で読みます。
+現行モデル（Opus 5.6 など）は指示を文字どおりに、かつ細部まで守ります。旧モデル向けに強めに書いた指示は過剰に適用されるので、次の基準で読みます。
 
 ### frontmatter
 
 Claude Code は未知のフィールド名や値をエラーにせず無視します。書き間違いは気付かれないまま残るので、値を仕様と突き合わせます。
 
 - `name`: kebab-case。`description`: 空でない。
-- `model`: `sonnet` / `opus` / `haiku` / `fable` / `inherit`、または `claude-opus-5-5` のようなフル ID。
+- `model`: `sonnet` / `opus` / `haiku` / `fable` / `inherit`、または `claude-opus-5-6` のようなフル ID。
 - `effort`: `low` / `medium` / `high` / `xhigh` / `max`。`model` を指定した定義には `effort` も必要です。メインの会話と違うモデルで動くサブエージェントには、セッションの effort が引き継がれないためです。
 - `color`: `red` / `blue` / `green` / `yellow` / `purple` / `orange` / `pink` / `cyan`。色は 8 種類なので、エージェント間の重複は問題にしません。
 - `memory`: `user` / `project` / `local`。
